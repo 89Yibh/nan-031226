@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>น่าน 03/12/26</title>
+<meta name="theme-color" content="#1f3b4d">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Charm:wght@700&family=Prompt:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#fff8ef;--soft:rgba(255,248,239,.72);--glass:rgba(16,32,44,.38);}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:'Prompt',system-ui,sans-serif;color:var(--ink);overflow:hidden;background:#f6c89f;
+       -webkit-tap-highlight-color:transparent;user-select:none}
+  /* ---------- Nan mountain backdrop ---------- */
+  .scene{position:fixed;inset:0;z-index:0;overflow:hidden}
+  .scene svg{position:absolute;left:0;bottom:0;width:100%;height:100%}
+  .fog{position:absolute;left:-20%;width:140%;height:22%;border-radius:50%;
+       background:radial-gradient(ellipse at center,rgba(255,255,255,.55),rgba(255,255,255,0) 70%);
+       filter:blur(6px);animation:drift 38s linear infinite alternate}
+  .fog.f1{bottom:30%;opacity:.8}
+  .fog.f2{bottom:16%;opacity:.6;animation-duration:52s;animation-direction:alternate-reverse}
+  .fog.f3{bottom:4%;opacity:.7;animation-duration:44s}
+  @keyframes drift{from{transform:translateX(-8%)}to{transform:translateX(8%)}}
+  .sun{animation:glow 6s ease-in-out infinite alternate}
+  @keyframes glow{from{opacity:.85}to{opacity:1}}
+
+  /* ---------- layout ---------- */
+  .app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;align-items:center;
+       padding:max(14px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom))}
+  header{text-align:center;margin-bottom:10px}
+  h1{font-family:'Charm',cursive;font-size:clamp(40px,9vw,72px);line-height:1.05;letter-spacing:.5px;
+     text-shadow:0 3px 18px rgba(40,30,60,.45)}
+  .sub{font-weight:300;font-size:13px;letter-spacing:3px;color:var(--soft);text-shadow:0 1px 6px rgba(0,0,0,.35)}
+
+  .stage{position:relative;flex:1;width:100%;max-width:560px;min-height:0;display:flex;align-items:center;justify-content:center}
+  .frame{position:relative;height:100%;max-height:100%;aspect-ratio:3/4;max-width:100%;
+         border-radius:22px;overflow:hidden;background:var(--glass);
+         box-shadow:0 20px 50px rgba(10,25,40,.45),0 0 0 6px rgba(255,255,255,.16);
+         touch-action:pan-y}
+  .frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;
+             transition:opacity .7s ease, transform 6s ease-out;transform:scale(1.06)}
+  .frame img.on{opacity:1;transform:scale(1)}
+  .count{position:absolute;top:12px;right:12px;font-size:12px;padding:5px 11px;border-radius:99px;
+         background:rgba(0,0,0,.35);backdrop-filter:blur(6px)}
+  .nav{position:absolute;top:50%;translate:0 -50%;width:44px;height:44px;border-radius:50%;border:0;
+       background:rgba(255,255,255,.22);backdrop-filter:blur(8px);color:#fff;font-size:22px;cursor:pointer;z-index:2}
+  .nav:hover{background:rgba(255,255,255,.38)}
+  .prev{left:-6px}.next{right:-6px}
+  @media (max-width:600px){.prev{left:6px}.next{right:6px}}
+
+  .bar{display:flex;align-items:center;gap:10px;margin:12px 0 8px}
+  .play{border:0;border-radius:99px;padding:8px 18px;font:500 14px 'Prompt';color:#1f3b4d;
+        background:rgba(255,248,239,.9);cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+  .progress{width:120px;height:4px;border-radius:4px;background:rgba(255,255,255,.3);overflow:hidden}
+  .progress i{display:block;height:100%;width:0;background:#fff8ef}
+
+  .strip{width:100%;max-width:760px;display:flex;gap:6px;overflow-x:auto;padding:4px 2px 2px;scrollbar-width:none}
+  .strip::-webkit-scrollbar{display:none}
+  .strip img{flex:0 0 auto;width:46px;height:60px;object-fit:cover;border-radius:8px;opacity:.55;cursor:pointer;
+             border:2px solid transparent;transition:.25s}
+  .strip img.on{opacity:1;border-color:#fff8ef;transform:translateY(-2px)}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true">
+  <svg viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#3d5a80"/>
+        <stop offset=".38" stop-color="#9b8fb8"/>
+        <stop offset=".62" stop-color="#f2b5a0"/>
+        <stop offset=".82" stop-color="#ffd8a8"/>
+      </linearGradient>
+      <radialGradient id="sunG"><stop offset="0" stop-color="#fff6dc"/><stop offset=".35" stop-color="#ffe2a8" stop-opacity=".9"/><stop offset="1" stop-color="#ffd09a" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="1200" height="800" fill="url(#sky)"/>
+    <circle class="sun" cx="840" cy="440" r="210" fill="url(#sunG)"/>
+    <circle cx="840" cy="440" r="42" fill="#fff4d8"/>
+    <!-- far ridges -->
+    <path fill="#b89cb6" opacity=".75" d="M0 470 C80 440 140 455 210 430 S330 395 400 420 520 455 600 425 720 380 800 405 930 450 1010 420 1130 400 1200 418 V800 H0Z"/>
+    <path fill="#8e7fa6" opacity=".85" d="M0 520 C70 500 120 470 200 485 S320 520 390 495 500 440 590 470 700 520 780 490 880 450 960 475 1090 515 1200 480 V800 H0Z"/>
+    <path fill="#5f6f94" d="M0 575 C90 545 150 560 230 535 S350 500 430 530 560 585 650 555 760 505 850 535 980 590 1070 560 1160 540 1200 548 V800 H0Z"/>
+    <path fill="#3c5a6e" d="M0 640 C100 600 170 625 260 600 S410 570 500 605 640 655 740 615 870 575 960 610 1110 650 1200 620 V800 H0Z"/>
+    <path fill="#24404a" d="M0 710 C120 670 210 700 320 675 S500 650 600 690 760 735 880 700 1060 665 1200 690 V800 H0Z"/>
+    <!-- trees on nearest ridge -->
+    <g fill="#16292f">
+      <path d="M90 690 l10 -34 l10 34z M120 686 l8 -26 l8 26z M1040 680 l11 -38 l11 38z M1075 684 l8 -26 l8 26z M560 690 l9 -30 l9 30z"/>
+    </g>
+    <path fill="#132328" d="M0 760 C160 735 300 770 460 748 S760 730 900 758 1100 770 1200 750 V800 H0Z"/>
+  </svg>
+  <div class="fog f1"></div><div class="fog f2"></div><div class="fog f3"></div>
+</div>
+
+<div class="app">
+  <header>
+    <h1>น่าน 03/12/26</h1>
+    <p class="sub">ความทรงจำบนดอย</p>
+  </header>
+
+  <div class="stage">
+    <div class="frame" id="frame">
+      <img id="a" alt=""><img id="b" alt="">
+      <span class="count" id="count"></span>
+    </div>
+    <button class="nav prev" id="prev" aria-label="รูปก่อนหน้า">‹</button>
+    <button class="nav next" id="next" aria-label="รูปถัดไป">›</button>
+  </div>
+
+  <div class="bar">
+    <button class="play" id="play">❚❚ หยุด</button>
+    <div class="progress"><i id="prog"></i></div>
+  </div>
+  <div class="strip" id="strip"></div>
+</div>
+
+<script>
+const N = 124, DELAY = 3500;
+const src = i => `photos/${String(i+1).padStart(3,'0')}.jpg`;
+const th  = i => `thumbs/${String(i+1).padStart(3,'0')}.jpg`;
+let cur = 0, front = document.getElementById('a'), back = document.getElementById('b');
+let playing = true, t0 = performance.now();
+const strip = document.getElementById('strip'), countEl = document.getElementById('count'), prog = document.getElementById('prog');
+
+for (let i = 0; i < N; i++) {
+  const im = new Image(); im.src = th(i); im.loading = 'lazy'; im.alt = '';
+  im.onclick = () => show(i); strip.appendChild(im);
+}
+const preload = i => { const im = new Image(); im.src = src((i + N) % N); };
+
+function show(i) {
+  cur = (i + N) % N;
+  back.onload = () => {
+    back.classList.add('on'); front.classList.remove('on');
+    [front, back] = [back, front];
+  };
+  back.src = src(cur);
+  countEl.textContent = `${cur + 1} / ${N}`;
+  [...strip.children].forEach((el, k) => el.classList.toggle('on', k === cur));
+  strip.children[cur].scrollIntoView({behavior:'smooth', inline:'center', block:'nearest'});
+  preload(cur + 1); preload(cur - 1);
+  t0 = performance.now();
+}
+const next = () => show(cur + 1), prev = () => show(cur - 1);
+document.getElementById('next').onclick = next;
+document.getElementById('prev').onclick = prev;
+
+const playBtn = document.getElementById('play');
+playBtn.onclick = () => { playing = !playing; playBtn.textContent = playing ? '❚❚ หยุด' : '▶ เล่นสไลด์'; t0 = performance.now(); };
+(function tick(now){
+  if (playing) {
+    const p = Math.min(1, (now - t0) / DELAY); prog.style.width = (p*100) + '%';
+    if (p >= 1) next();
+  } else prog.style.width = '0';
+  requestAnimationFrame(tick);
+})(performance.now());
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') next(); else if (e.key === 'ArrowLeft') prev(); else if (e.key === ' ') playBtn.click();
+});
+let sx = null;
+const fr = document.getElementById('frame');
+fr.addEventListener('touchstart', e => sx = e.touches[0].clientX, {passive:true});
+fr.addEventListener('touchend', e => {
+  if (sx === null) return; const dx = e.changedTouches[0].clientX - sx; sx = null;
+  if (Math.abs(dx) > 40) (dx < 0 ? next : prev)();
+});
+show(0);
+</script>
+</body>
+</html>
