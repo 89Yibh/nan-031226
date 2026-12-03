@@ -28,7 +28,7 @@
   .sub{font-weight:300;font-size:12px;letter-spacing:3px;color:var(--soft);text-shadow:0 1px 6px rgba(0,0,0,.5)}
 
   .tabs{display:flex;gap:4px;margin:10px 0 10px;padding:4px;border-radius:99px;background:rgba(0,0,0,.32);backdrop-filter:blur(10px)}
-  .tabs button{border:0;background:none;color:var(--soft);font-size:14px;padding:7px 16px;border-radius:99px;cursor:pointer}
+  .tabs button{border:0;background:none;color:var(--soft);font-size:14px;padding:7px 13px;border-radius:99px;cursor:pointer}
   .tabs button.on{background:var(--ink);color:#1d3a2c;font-weight:500}
 
   .view{display:none;flex:1;min-height:0;width:100%;flex-direction:column;align-items:center}
@@ -82,6 +82,12 @@
   .lb .img img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
   .lb .bottom{display:flex;justify-content:center;gap:10px;padding:12px 0 max(16px,env(safe-area-inset-bottom))}
 
+  .fambar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;padding:0 12px 10px}
+  .fambar input[type=text]{flex:1;min-width:140px;max-width:220px;border:1px solid #ddd;border-radius:99px;padding:8px 14px;font:400 14px 'Prompt';color:#111}
+  .fambar label.pill{display:inline-block}
+  .fammsg{color:#777;font-size:13px;text-align:center;padding:0 12px 8px;min-height:18px}
+  .famempty{grid-column:1/-1;color:#999;text-align:center;padding:40px 16px;font-size:14px}
+  .lb .by{color:#ccc;font-size:13px;text-align:center;padding-top:8px}
   .toast{position:fixed;left:50%;bottom:90px;translate:-50% 0;z-index:20;background:rgba(20,20,20,.88);color:#fff;
          padding:10px 18px;border-radius:99px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none}
   .toast.on{opacity:1}
@@ -99,6 +105,7 @@
     <button data-v="slide" class="on">สไลด์</button>
     <button data-v="grid">รูปทั้งหมด</button>
     <button data-v="video">วิดีโอ</button>
+    <button data-v="fam">ครอบครัว</button>
   </nav>
 
   <section class="view on" id="v-slide">
@@ -128,11 +135,25 @@
   <section class="view" id="v-video">
     <div class="vids" id="vids"></div>
   </section>
+
+  <section class="view" id="v-fam">
+    <div class="sheet">
+      <h2>รูปจากครอบครัว<small id="fcount"></small></h2>
+      <div class="fambar">
+        <input type="text" id="by" placeholder="ชื่อคนอัป เช่น พ่อ, แม่" maxlength="40">
+        <label class="pill gold" for="pick">＋ อัปโหลดรูป</label>
+        <input type="file" id="pick" accept="image/*" multiple hidden>
+      </div>
+      <div class="fammsg" id="fmsg"></div>
+      <div class="grid" id="fgrid"></div>
+    </div>
+  </section>
 </div>
 
 <div class="lb" id="lb">
   <div class="top"><button class="x" id="lbClose" aria-label="ปิด">✕</button><span id="lbCount"></span><span style="width:38px"></span></div>
   <div class="img" id="lbImg"><img id="lbPic" alt=""></div>
+  <div class="by" id="lbBy"></div>
   <div class="bottom">
     <button class="pill" id="lbPrev">‹ ก่อนหน้า</button>
     <button class="pill gold" id="lbSave">⤓ บันทึกรูป</button>
@@ -148,6 +169,8 @@ const src = i => `photos/${pad(i)}.jpg`;
 const th  = i => `thumbs/${pad(i)}.jpg`;
 const hd  = i => `hd/nan-031226-${pad(i)}.jpg`;
 const NV = 4;
+/* วาง URL ของ Google Apps Script (ลงท้าย /exec) ตรงนี้ */
+const SCRIPT_URL = '';
 const $ = id => document.getElementById(id);
 
 let tt; function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('on'),2200); }
@@ -157,6 +180,16 @@ const blobs = new Map();
 function prefetch(i){ if (blobs.has(i)) return blobs.get(i);
   const p = fetch(hd(i)).then(r => r.blob()).then(b => { blobs.set(i, b); return b; }).catch(() => { blobs.delete(i); });
   blobs.set(i, p); return p; }
+async function shareOrDownload(b, name, type, ready){
+  const file = new File([b], name, {type});
+  if (navigator.canShare && navigator.canShare({files:[file]}) && /iPhone|iPad|Android/i.test(navigator.userAgent)) {
+    try { await navigator.share({files:[file]}); return; }
+    catch (e) { if (e.name === 'AbortError') return; if (!ready) return toast('พร้อมแล้ว แตะ "บันทึก" อีกครั้ง'); }
+  }
+  const url = URL.createObjectURL(b), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 8000); toast('บันทึกแล้ว');
+}
 async function save(i){
   let b = blobs.get(i);
   const ready = b instanceof Blob;
@@ -179,6 +212,7 @@ document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + tab));
   if (tab === 'grid') buildGrid();
   if (tab === 'video') buildVideos();
+  if (tab === 'fam') loadFam();
   t0 = performance.now();
 });
 
@@ -219,14 +253,78 @@ function buildGrid(){
   for (let i = 0; i < N; i++) { const im = new Image(); im.loading='lazy'; im.src = th(i); im.alt=''; im.onclick = () => openLB(i); g.appendChild(im); }
 }
 
-let li = 0;
-function openLB(i){ li = (i + N) % N; $('lbPic').src = src(li); $('lbCount').textContent = `${li + 1} / ${N}`;
-  $('lb').classList.add('on'); prefetch(li); pre(li + 1); pre(li - 1); }
+let li = 0, lbFam = false;
+function openLB(i, fam = lbFam){
+  lbFam = fam; const L = fam ? famList.length : N; if (!L) return;
+  li = (i + L) % L;
+  $('lbPic').src = fam ? famImg(famList[li].id, 1600) : src(li);
+  $('lbBy').textContent = fam && famList[li].by ? 'อัปโดย ' + famList[li].by : '';
+  $('lbCount').textContent = `${li + 1} / ${L}`;
+  $('lb').classList.add('on');
+  if (fam) famPrefetch(li); else { prefetch(li); pre(li + 1); pre(li - 1); }
+}
 $('lbClose').onclick = () => $('lb').classList.remove('on');
 $('lbNext').onclick = () => openLB(li + 1);
 $('lbPrev').onclick = () => openLB(li - 1);
-$('lbSave').onclick = () => save(li);
+$('lbSave').onclick = () => lbFam ? saveFam(li) : save(li);
 swipe($('lbImg'), () => openLB(li + 1), () => openLB(li - 1));
+
+/* ---------- family uploads (Google Apps Script + Drive) ---------- */
+let famList = [], famLoaded = false;
+const famImg = (id, w) => `https://drive.google.com/thumbnail?id=${id}&sz=w${w}`;
+async function loadFam(force){
+  if (!SCRIPT_URL) { $('fmsg').textContent = 'ยังไม่ได้เชื่อมระบบอัปโหลด'; return; }
+  if (famLoaded && !force) return;
+  $('fmsg').textContent = 'กำลังโหลดรูป…';
+  try {
+    const r = await (await fetch(SCRIPT_URL)).json();
+    famList = r.photos || []; famLoaded = true;
+    $('fcount').textContent = `${famList.length} รูป`; $('fmsg').textContent = '';
+    const g = $('fgrid');
+    g.innerHTML = famList.length ? '' : '<div class="famempty">ยังไม่มีรูป กด "อัปโหลดรูป" เพื่อเพิ่มรูปได้เลย</div>';
+    famList.forEach((p, i) => { const im = new Image(); im.loading='lazy'; im.src = famImg(p.id, 400); im.alt=''; im.onclick = () => openLB(i, true); g.appendChild(im); });
+  } catch { $('fmsg').textContent = 'โหลดรูปไม่สำเร็จ ลองใหม่อีกครั้ง'; }
+}
+const famBlobs = new Map();
+function famPrefetch(i){
+  const id = famList[i].id; if (famBlobs.has(id)) return famBlobs.get(id);
+  const p = fetch(SCRIPT_URL + '?id=' + encodeURIComponent(id)).then(r => r.json()).then(d => {
+    const bin = atob(d.data), u = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
+    const b = new Blob([u], {type: d.type}); famBlobs.set(id, b); return b; }).catch(() => { famBlobs.delete(id); });
+  famBlobs.set(id, p); return p;
+}
+async function saveFam(i){
+  const id = famList[i].id; let b = famBlobs.get(id); const ready = b instanceof Blob;
+  if (!ready) { toast('กำลังเตรียมรูป…'); b = await famPrefetch(i); if (!b) return toast('โหลดรูปไม่สำเร็จ'); }
+  shareOrDownload(b, `nan-031226-family-${String(i + 1).padStart(3, '0')}.jpg`, b.type || 'image/jpeg', ready);
+}
+function shrink(file){ return new Promise((ok, bad) => {
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => { const s = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    c.toBlob(b => b ? ok(b) : bad(), 'image/jpeg', 0.88); };
+  img.onerror = () => { URL.revokeObjectURL(url); bad(); }; img.src = url; }); }
+const b64 = blob => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.readAsDataURL(blob); });
+try { $('by').value = localStorage.getItem('nan-by') || ''; } catch {}
+$('pick').onchange = async e => {
+  const files = [...e.target.files]; e.target.value = '';
+  if (!files.length) return;
+  if (!SCRIPT_URL) return toast('ยังไม่ได้เชื่อมระบบอัปโหลด');
+  const by = $('by').value.trim(); try { localStorage.setItem('nan-by', by); } catch {}
+  let done = 0, fail = 0;
+  for (const f of files) {
+    $('fmsg').textContent = `กำลังอัปโหลด ${done + fail + 1} / ${files.length}…`;
+    try {
+      const data = await b64(await shrink(f));
+      const r = await (await fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body: JSON.stringify({type:'image/jpeg', data, by})})).json();
+      if (r.ok) done++; else fail++;
+    } catch { fail++; }
+  }
+  $('fmsg').textContent = fail ? `อัปโหลดสำเร็จ ${done} รูป ไม่สำเร็จ ${fail} รูป` : `อัปโหลดสำเร็จ ${done} รูป`;
+  const msg = $('fmsg').textContent; await loadFam(true); $('fmsg').textContent = msg;
+};
 
 async function saveVideo(k){
   const name = `nan-031226-video-${k}.mp4`;
