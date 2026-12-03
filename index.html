@@ -107,7 +107,7 @@
     <button data-v="grid">รูปทั้งหมด</button>
     <button data-v="video">วิดีโอ</button>
     <button class="up" id="upBtn">＋ อัปโหลด</button>
-    <input type="file" id="pick" accept="image/*,video/*" multiple hidden>
+    <input type="file" id="pick" accept="image/*" multiple hidden>
   </nav>
 
   <section class="view on" id="v-slide">
@@ -314,8 +314,8 @@ $('pick').onchange = async e => {
     try {
       const isVideo = f.type.startsWith('video/') || /\.(mov|mp4|m4v)$/i.test(f.name);
       let blob = f, type = f.type || 'video/quicktime';
-      if (isVideo) { if (f.size > MAX_VIDEO_MB * 1024 * 1024) { big++; continue; } }
-      else { blob = await shrink(f); type = 'image/jpeg'; }
+      if (isVideo) { big++; continue; }
+      blob = await shrink(f); type = 'image/jpeg';
       const data = await toB64(blob);
       const r = await (await fetch(SCRIPT_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
         body: JSON.stringify({ type, data, name: f.name }) })).json();
@@ -327,7 +327,7 @@ $('pick').onchange = async e => {
   box.classList.remove('on');
   let msg = `อัปโหลดสำเร็จ ${done} ไฟล์`;
   if (fail) msg += ` · ไม่สำเร็จ ${fail}`;
-  if (big) msg += ` · วิดีโอใหญ่เกิน ${MAX_VIDEO_MB}MB ${big} ไฟล์`;
+  if (big) msg += ` · ข้ามวิดีโอ ${big} ไฟล์ (อัปได้เฉพาะรูป)`;
   toast(msg);
   if (addP) show(N() - addP);
   if (addV) setTimeout(() => toast('วิดีโอใหม่อยู่ในแท็บวิดีโอ (Drive อาจใช้เวลาเตรียมไฟล์สักครู่)'), 2600);
