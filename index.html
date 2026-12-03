@@ -68,10 +68,10 @@
   .vids{flex:1;min-height:0;width:100%;max-width:900px;overflow-y:auto;display:grid;
         grid-template-columns:repeat(auto-fill,minmax(260px,1fr));grid-auto-rows:max-content;gap:14px;padding:2px 2px 10px}
   .vcard{background:rgba(0,0,0,.35);backdrop-filter:blur(10px);border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.3)}
-  .vcard iframe{display:block;width:100%;aspect-ratio:9/16;max-height:62vh;border:0;background:#000}
+  .vcard video{display:block;width:100%;aspect-ratio:9/16;max-height:62vh;border:0;background:#000}
   .vcard .row{display:flex;align-items:center;justify-content:space-between;padding:10px 12px}
   .vcard .row span{font-size:14px;color:var(--soft)}
-  .vcard a.pill{text-decoration:none;font-size:13px;padding:6px 14px}
+  .vcard .pill{text-decoration:none;font-size:13px;padding:6px 14px}
   .note{font-size:12px;color:var(--soft);text-align:center;padding:4px 10px 8px}
 
   .lb{position:fixed;inset:0;z-index:10;background:#000;display:none;flex-direction:column}
@@ -127,7 +127,6 @@
 
   <section class="view" id="v-video">
     <div class="vids" id="vids"></div>
-    <p class="note">กด "บันทึก" แล้วจะเปิดไฟล์ใน Google Drive เพื่อดาวน์โหลด</p>
   </section>
 </div>
 
@@ -148,12 +147,7 @@ const pad = i => String(i + 1).padStart(3, '0');
 const src = i => `photos/${pad(i)}.jpg`;
 const th  = i => `thumbs/${pad(i)}.jpg`;
 const hd  = i => `hd/nan-031226-${pad(i)}.jpg`;
-const VIDEOS = [
-  ['1hcdxUlHBEy6I9--N1j_zV2E_RGH153ZM', 'วิดีโอ 1'],
-  ['1nMd5YN30jvNHCrEum9z_UycIu3hZpkLO', 'วิดีโอ 2'],
-  ['1aqh1fOKiDGNfWsNuPE4gl_g1TJSUGCXi', 'วิดีโอ 3'],
-  ['1pCV7gdr5gxfwO51JwwwWMJqXyBmnlOxf', 'วิดีโอ 4'],
-];
+const NV = 4;
 const $ = id => document.getElementById(id);
 
 let tt; function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('on'),2200); }
@@ -234,14 +228,33 @@ $('lbPrev').onclick = () => openLB(li - 1);
 $('lbSave').onclick = () => save(li);
 swipe($('lbImg'), () => openLB(li + 1), () => openLB(li - 1));
 
+async function saveVideo(k){
+  const name = `nan-031226-video-${k}.mp4`;
+  toast('กำลังเตรียมวิดีโอ…');
+  try {
+    const b = await (await fetch('videos/' + name)).blob();
+    const file = new File([b], name, {type:'video/mp4'});
+    if (navigator.canShare && navigator.canShare({files:[file]}) && /iPhone|iPad|Android/i.test(navigator.userAgent)) {
+      try { await navigator.share({files:[file]}); return; }
+      catch (e) { if (e.name === 'AbortError') return;
+        vReady[k] = file; return toast('วิดีโอพร้อมแล้ว แตะ "บันทึก" อีกครั้ง'); }
+    }
+    const url = URL.createObjectURL(b), a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 8000); toast('บันทึกวิดีโอแล้ว');
+  } catch { toast('โหลดวิดีโอไม่สำเร็จ'); }
+}
+const vReady = {};
+const _sv = saveVideo;
+saveVideo = async k => { if (vReady[k]) { try { await navigator.share({files:[vReady[k]]}); } catch {} return; } return _sv(k); };
 let vidsBuilt = false;
 function buildVideos(){
   if (vidsBuilt) return; vidsBuilt = true;
-  $('vids').innerHTML = VIDEOS.map(([id, name]) => `
+  $('vids').innerHTML = Array.from({length: NV}, (_, k) => `
     <div class="vcard">
-      <iframe src="https://drive.google.com/file/d/${id}/preview" allow="autoplay; fullscreen" allowfullscreen loading="lazy"></iframe>
-      <div class="row"><span>${name}</span>
-        <a class="pill gold" href="https://drive.google.com/uc?export=download&id=${id}" target="_blank" rel="noopener">⤓ บันทึก</a></div>
+      <video src="videos/nan-031226-video-${k+1}.mp4" poster="videos/poster-${k+1}.jpg" controls playsinline preload="none"></video>
+      <div class="row"><span>วิดีโอ ${k+1}</span>
+        <button class="pill gold" onclick="saveVideo(${k+1})">⤓ บันทึก</button></div>
     </div>`).join('');
 }
 
