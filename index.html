@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>น่าน 03/12/26</title>
+<meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#1d3a2c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -170,7 +171,7 @@ const th  = i => `thumbs/${pad(i)}.jpg`;
 const hd  = i => `hd/nan-031226-${pad(i)}.jpg`;
 const NV = 4;
 /* วาง URL ของ Google Apps Script (ลงท้าย /exec) ตรงนี้ */
-const SCRIPT_URL = '';
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwnmmhCpCVtGglpBLjZ60UsNAWlHam89LGD87f-imGbkIb0lq4gXf2feiE_cHGNXLzy/exec';
 const $ = id => document.getElementById(id);
 
 let tt; function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('on'),2200); }
